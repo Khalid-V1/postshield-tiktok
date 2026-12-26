@@ -3,6 +3,23 @@
   display: none !important;
 }
 
+/* Hidden posts in the snap-scrolling feed keep a scroll position but take no space.
+   They sit beyond the inline edge so TikTok does not count them as on screen. */
+:is([data-ttfs-state="hidden"], [data-ttfs-entry-hidden])[data-ttfs-skipped] {
+  display: block !important;
+  position: absolute !important;
+  top: var(--ttfs-skipped-top, 0) !important;
+  inset-inline-start: -200vw !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  scroll-snap-align: none !important;
+  visibility: hidden !important;
+}
+
 :root[data-ttfs-page-pending] body,
 :root[data-ttfs-page-pending] body * {
   visibility: hidden !important;
@@ -18,7 +35,7 @@
   [data-e2e="search_video-item"],
   [data-e2e="explore-item"],
   [class*="-DivVideoCardContainer"]
-):not([data-ttfs-state="allowed"]):not([data-ttfs-state="allowed"] *),
+):not([data-ttfs-state="allowed"], [data-ttfs-state="unfiltered"], [data-ttfs-state="allowed"] *),
 :root[data-ttfs-active] :is(
   [data-ttfs-state="pending"],
   [data-e2e="recommend-list-item"],
@@ -29,6 +46,6 @@
   [data-e2e="search_video-item"],
   [data-e2e="explore-item"],
   [class*="-DivVideoCardContainer"]
-):not([data-ttfs-state="allowed"]):not([data-ttfs-state="allowed"] *) * {
+):not([data-ttfs-state="allowed"], [data-ttfs-state="unfiltered"], [data-ttfs-state="allowed"] *) * {
   visibility: hidden !important;
 }

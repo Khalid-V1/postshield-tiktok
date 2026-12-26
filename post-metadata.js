@@ -30,8 +30,11 @@ globalThis.TikTokFilterPosts = (() => {
     '[class*="-DivVideoFeedV2"]', '[class*="-DivVideoFeed"]', '[role="grid"]'
   ].join(",");
   const hydration = 'script#__UNIVERSAL_DATA_FOR_REHYDRATION__,script#SIGI_STATE';
+  const playerId = "[data-player-item-id]";
+  const overlayMenu = "[data-more-menu-item-id]";
   const parsedScripts = new WeakMap();
-  const postEvidence = `video,${postLink},${captionSelector}`;
+  const overlayAuthors = new Map();
+  const postEvidence = `video,${postLink},${captionSelector},${playerId}`;
   const blank = () => ({ captions: [], hashtags: [], accounts: [], ids: [] });
 
   function elements(node, selector) {
@@ -95,6 +98,16 @@ globalThis.TikTokFilterPosts = (() => {
     });
   }
 
+  function unrecognizedCards(cards) {
+    const known = new Set(cards);
+    return [...document.querySelectorAll(cardSelector)].filter(candidate => {
+      for (let node = candidate; node; node = node.parentElement) {
+        if (known.has(node)) return false;
+      }
+      return true;
+    });
+  }
+
   function addItem(result, item) {
     if (typeof item?.desc === "string" && item.desc.trim()) result.captions.push(item.desc);
     const author = typeof item?.author === "string" ? item.author : item?.author?.uniqueId;
@@ -121,6 +134,9 @@ globalThis.TikTokFilterPosts = (() => {
       for (const [id, entry] of Object.entries(raw.ItemModule || scope?.["webapp.user-detail"]?.ItemModule || {})) {
         if (/^\d+$/.test(id)) items.set(id, entry);
       }
+      for (const entry of scope?.["webapp.foryou.video"]?.itemList || []) {
+        if (typeof entry?.id === "string") items.set(entry.id, entry);
+      }
     } catch {
       // TikTok can render a page without embedded post data.
     }
@@ -128,8 +144,20 @@ globalThis.TikTokFilterPosts = (() => {
     return items;
   }
 
+  function learnOverlayAuthors() {
+    // For You shows the active post's author outside its card. The overlay menu names the post.
+    for (const menu of document.querySelectorAll(overlayMenu)) {
+      const id = menu.getAttribute("data-more-menu-item-id");
+      const link = menu.closest('[data-e2e="anchoring-chrome-host"]')
+        ?.querySelector('[data-e2e="cinema-creator-identity"] a[href*="/@"]');
+      const author = link && rules.parseLink(link.href).account;
+      if (author && /^\d+$/.test(id)) overlayAuthors.set(id, author);
+    }
+  }
+
   function indexedPosts() {
-    const items = new Map();
+    learnOverlayAuthors();
+    const items = new Map([...overlayAuthors].map(([id, author]) => [id, { author }]));
     for (const script of document.querySelectorAll(hydration)) {
       for (const [id, item] of readHydration(script)) items.set(id, item);
     }
@@ -152,9 +180,9 @@ globalThis.TikTokFilterPosts = (() => {
       post.ids.push(link.video);
       if (link.account) post.accounts.push(link.account);
     }
-    for (const element of elements(card, "[data-video-id],[data-aweme-id],[data-post-id]")) {
+    for (const element of elements(card, `[data-video-id],[data-aweme-id],[data-post-id],${playerId}`)) {
       const id = element.getAttribute("data-video-id") || element.getAttribute("data-aweme-id") ||
-        element.getAttribute("data-post-id");
+        element.getAttribute("data-post-id") || element.getAttribute("data-player-item-id");
       if (id && /^\d+$/.test(id)) post.ids.push(id);
     }
     for (const id of new Set(post.ids)) addItem(post, index.get(id));
@@ -229,8 +257,8 @@ globalThis.TikTokFilterPosts = (() => {
   }
 
   return {
-    cardSelector, captionSelector, fallbackCard, collectCards, indexedPosts,
+    cardSelector, captionSelector, fallbackCard, collectCards, unrecognizedCards, indexedPosts,
     metadata, directMetadata, layoutSlot,
-    relevant: `${cardSelector},${captionSelector},${authorSelector},${postLink},${tagLink},${hydration},video,source,audio,meta,link[rel="canonical"]`
+    relevant: `${cardSelector},${captionSelector},${authorSelector},${postLink},${tagLink},${playerId},${overlayMenu},${hydration},video,source,audio,meta,link[rel="canonical"]`
   };
 })();

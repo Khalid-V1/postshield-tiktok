@@ -8,6 +8,8 @@
   const stateAttribute = "data-ttfs-state";
   const hiddenEntry = "data-ttfs-entry-hidden";
   const pendingPage = "data-ttfs-page-pending";
+  const skippedSlot = "data-ttfs-skipped";
+  const skippedTop = "--ttfs-skipped-top";
   const mediaSelector = "video,audio";
   const blockedContainer = `[${stateAttribute}="hidden"],[${stateAttribute}="pending"],[${hiddenEntry}]`;
   const cards = new Map();
@@ -25,6 +27,8 @@
   const metadataWait = 850;
   const directMetadataWait = 1500;
   let hiddenEntries = new Set();
+  let unfilteredCards = new Set();
+  let skippedSlots = new Set();
   let settings = shield.readSettings();
   let rules = shield.compile(settings);
   let ready = false;
@@ -39,22 +43,15 @@
   let hashtagSignature = "";
 
   function guard(media, attemptedPlay = false) {
-    let previous = guardedMedia.get(media);
-    if (!previous) {
-      previous = { muted: media.muted, resume: false };
-      guardedMedia.set(media, previous);
-    }
-    previous.resume ||= attemptedPlay || !media.paused;
-    if (!media.muted) media.muted = true;
+    // Pausing silences a player. TikTok carries mute state from post to post, so leave it alone.
+    guardedMedia.set(media, guardedMedia.get(media) || attemptedPlay || !media.paused);
     if (!media.paused) media.pause();
   }
 
   function release(media) {
-    const previous = guardedMedia.get(media);
-    if (!previous) return;
+    const resume = guardedMedia.get(media);
     guardedMedia.delete(media);
-    media.muted = previous.muted;
-    if (!previous.resume || !media.isConnected || document.hidden) return;
+    if (!resume || !media.isConnected || document.hidden) return;
     const bounds = media.getBoundingClientRect();
     const visibleHeight = Math.min(innerHeight, bounds.bottom) - Math.max(0, bounds.top);
     if (bounds.height > 0 && visibleHeight > bounds.height / 3 &&
@@ -188,6 +185,62 @@
     hiddenEntries = entries;
   }
 
+  function updateUnfilteredCards(next) {
+    for (const card of unfilteredCards) {
+      if (!next.has(card) && card.getAttribute(stateAttribute) === "unfiltered") card.removeAttribute(stateAttribute);
+    }
+    for (const card of next) {
+      if (card.getAttribute(stateAttribute) !== "unfiltered") card.setAttribute(stateAttribute, "unfiltered");
+    }
+    unfilteredCards = next;
+  }
+
+  function isFeedSlot(slot) {
+    if (!slot.parentElement) return false;
+    const list = getComputedStyle(slot.parentElement);
+    return list.scrollSnapType !== "none" && list.position !== "static" && /auto|scroll/.test(list.overflowY);
+  }
+
+  function updateSkippedSlots(next) {
+    for (const slot of skippedSlots) {
+      if (next.has(slot)) continue;
+      slot.removeAttribute(skippedSlot);
+      slot.style.removeProperty(skippedTop);
+    }
+    for (const slot of next) {
+      if (!slot.hasAttribute(skippedSlot)) slot.setAttribute(skippedSlot, "");
+    }
+    skippedSlots = next;
+    placeSkippedSlots();
+  }
+
+  function placeSkippedSlots() {
+    // TikTok's next and previous controls scroll to a post's offsetTop. Point each hidden post
+    // at the visible post beyond it so those controls pass over it in either direction.
+    const tops = new Map();
+    for (const list of new Set([...skippedSlots].map(slot => slot.parentElement))) {
+      if (!list) continue;
+      const slots = [...list.children];
+      const isShown = slot => !skippedSlots.has(slot) && slot.offsetHeight > 0;
+      const middle = list.scrollTop + list.clientHeight / 2;
+      const current = slots.findLast(slot => isShown(slot) && slot.offsetTop <= middle) || slots.find(isShown);
+      if (!current) continue;
+      const currentIndex = slots.indexOf(current);
+      const place = side => {
+        let target = current;
+        for (const slot of side) {
+          if (skippedSlots.has(slot)) tops.set(slot, `${target.offsetTop}px`);
+          else if (isShown(slot)) target = slot;
+        }
+      };
+      place(slots.slice(0, currentIndex));
+      place(slots.slice(currentIndex + 1).reverse());
+    }
+    for (const [slot, top] of tops) {
+      if (slot.style.getPropertyValue(skippedTop) !== top) slot.style.setProperty(skippedTop, top);
+    }
+  }
+
   function evaluate() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -209,6 +262,8 @@
       card.removeAttribute(stateAttribute);
       cards.delete(card);
     }
+    updateUnfilteredCards(new Set(active ? posts.unrecognizedCards(found) : []));
+    const skipped = new Set();
     let nextCheck = Infinity;
     for (const card of found) {
       const post = posts.metadata(card, index);
@@ -237,6 +292,7 @@
         } else {
           const slot = posts.layoutSlot(card, found);
           if (slot !== card) entries.add(slot);
+          if (isFeedSlot(slot)) skipped.add(slot);
         }
       } else if (now < decisionAt) {
         state = "pending";
@@ -246,6 +302,7 @@
     }
     retainProfileHashtagSlots(entries);
     updateEntries(entries);
+    updateSkippedSlots(skipped);
 
     for (const media of document.querySelectorAll(mediaSelector)) {
       if (media.closest(blockedContainer)) guard(media);
@@ -265,8 +322,9 @@
     const media = event.target;
     const card = active && (media.closest(`[${stateAttribute}]`) ||
       media.closest(posts.cardSelector) || posts.fallbackCard(media));
-    if (pagePending || media.closest(blockedContainer) || (card && card.getAttribute(stateAttribute) !== "allowed")) {
-      guard(media, event.type === "play" || event.type === "playing");
+    const undecided = card && !["allowed", "unfiltered"].includes(card.getAttribute(stateAttribute));
+    if (pagePending || media.closest(blockedContainer) || undecided) {
+      guard(media, true);
       schedule();
     }
   }
@@ -296,16 +354,20 @@
     attributes: true,
     attributeFilter: [
       "href", "alt", "content", "data-e2e", "data-video-id", "data-aweme-id", "data-post-id",
-      "data-username", "data-unique-id", "data-caption", "data-description", "src", "title", "aria-label"
+      "data-player-item-id", "data-more-menu-item-id", "data-username", "data-unique-id",
+      "data-caption", "data-description", "src", "title", "aria-label"
     ]
   });
 
-  for (const type of ["play", "playing", "volumechange"]) document.addEventListener(type, onMedia, true);
+  for (const type of ["play", "playing"]) document.addEventListener(type, onMedia, true);
   function onNavigation() {
     syncScope();
     if (pagePending) evaluate();
     else schedule();
   }
+  document.addEventListener("scroll", () => {
+    if (skippedSlots.size) placeSkippedSlots();
+  }, { capture: true, passive: true });
   addEventListener("pageshow", onNavigation);
   addEventListener("popstate", onNavigation);
   globalThis.navigation?.addEventListener("currententrychange", onNavigation);
