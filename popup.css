@@ -312,7 +312,52 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.hint { margin-block-start: .5rem; color: var(--muted); }
+.editor-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-block-start: .5rem;
+}
+
+.hint { flex: 1; min-inline-size: 0; color: var(--muted); }
+
+#reset, #reset-menu button {
+  min-block-size: 2rem;
+  padding-block: .25rem;
+  font-size: .75rem;
+}
+
+#reset { flex: none; anchor-name: --reset; }
+
+#reset-menu {
+  max-inline-size: min(14rem, calc(100vw - 2rem));
+  padding: .25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface-selected);
+}
+
+#reset-menu button {
+  display: block;
+  inline-size: 100%;
+  border-color: transparent;
+  border-radius: .4375rem;
+  background: transparent;
+  text-align: start;
+}
+
+#reset-menu button:hover:not(:disabled) { background: var(--line); }
+
+/* Open upward so the menu never covers Save changes. */
+@supports (position-area: block-start) {
+  #reset-menu {
+    position-anchor: --reset;
+    position-area: block-start span-inline-start;
+    inset: auto;
+    margin: 0 0 .25rem;
+  }
+}
 
 .actions, .backup-actions {
   display: flex;

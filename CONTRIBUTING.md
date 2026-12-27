@@ -1,4 +1,4 @@
-# Contributing to TikTok Filter
+# Contributing to PostShield for TikTok
 
 ## Before you start
 

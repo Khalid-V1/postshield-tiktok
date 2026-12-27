@@ -105,7 +105,7 @@ globalThis.FeedShield = (() => {
 
   function fromBackup(input) {
     if (input?.format !== "tiktok-feed-shield" || input.version !== 1) {
-      throw validationError("invalidBackupFormat", "Choose a TikTok Filter JSON backup.");
+      throw validationError("invalidBackupFormat", "Choose a PostShield for TikTok JSON backup.");
     }
     const settings = input.settings;
     if (typeof settings?.enabled !== "boolean" ||

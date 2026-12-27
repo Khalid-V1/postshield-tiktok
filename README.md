@@ -1,12 +1,12 @@
-# TikTok Filter
+# PostShield for TikTok
 
-**Status: v1.0.1.**
+**Status: v1.1.0.**
 
 Filter posts and accounts across desktop TikTok, including For You, Following, search, and profile grids. Matching items disappear from the page and the layout closes the space they occupied. Direct links to filtered profiles, posts, or hashtags return to For You automatically.
 
 ## Disclaimer
 
-TikTok Filter is an independent browser extension and is not affiliated with, endorsed by, or sponsored by TikTok or ByteDance.
+PostShield for TikTok is an independent browser extension and is not affiliated with, endorsed by, or sponsored by TikTok or ByteDance.
 
 TikTok and its associated trademarks are the property of their respective owners.
 
@@ -23,7 +23,7 @@ Use the **Language** menu at the top of the popup to choose a language. The popu
 
 ## Add or change rules
 
-Click **TikTok Filter** in your browser's Extensions menu. Enter one rule per line. Select **Save changes** to apply all rule lists and the filtering switch to open TikTok tabs.
+Click **PostShield for TikTok** in your browser's Extensions menu. Enter one rule per line. Select **Save changes** to apply all rule lists and the filtering switch to open TikTok tabs. **Reset** clears either the open category or all categories. Your saved rules stay in place until you save.
 
 | Tab | What matches | Example |
 |---|---|---|
@@ -32,7 +32,7 @@ Click **TikTok Filter** in your browser's Extensions menu. Enter one rule per li
 | Accounts | Exact TikTok handles in feeds, account listings, and direct URLs across TikTok web | `@example_creator` |
 | Post IDs | Exact numeric video or photo IDs, with full TikTok post URLs accepted as input | `7123456789012345678` |
 
-To hide one specific clip, paste its full TikTok URL into **Post IDs**. **Export** saves your rules to a JSON backup. **Import** also accepts backups from the earlier TikTok Feed Shield versions.
+To hide one specific clip, paste its full TikTok URL into **Post IDs**. **Export** saves your rules to a JSON backup. **Import** also accepts backups made under the earlier names, TikTok Filter and TikTok Feed Shield.
 
 Filtering takes place in your browser. TikTok still keeps your follows and account settings. A title shown only inside a video or drawn onto a thumbnail may require a Post ID rule. Rules are stored in this browser profile.
 

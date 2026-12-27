@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TikTok Filter</title>
+  <title>PostShield for TikTok</title>
   <link rel="stylesheet" href="popup.css">
   <script src="rules.js" defer></script>
   <script src="popup-copy.js" defer></script>
@@ -14,7 +14,7 @@
     <header class="brand">
       <img src="icons/48.png" width="40" height="40" alt="">
       <div class="brand-copy">
-        <h1 data-copy="title">TikTok Filter</h1>
+        <h1 data-copy="title">PostShield for TikTok</h1>
         <p data-copy="summary">Hide posts and accounts on TikTok web.</p>
       </div>
       <label class="language-field" for="language">
@@ -46,7 +46,14 @@
           <div id="rule-panel" role="tabpanel" aria-labelledby="tab-keywords">
             <label for="rules" class="sr-only" id="rules-label">Keywords</label>
             <textarea id="rules" rows="5" spellcheck="false" dir="auto" aria-describedby="rule-hint"></textarea>
-            <p id="rule-hint" class="hint"></p>
+            <div class="editor-footer">
+              <p id="rule-hint" class="hint"></p>
+              <button type="button" id="reset" data-copy="reset" popovertarget="reset-menu">Reset</button>
+              <div id="reset-menu" popover>
+                <button type="button" id="reset-one">Keywords only</button>
+                <button type="button" id="reset-all" data-copy="resetAll">All categories</button>
+              </div>
+            </div>
             <p id="rule-error" class="feedback" role="alert"></p>
           </div>
         </section>

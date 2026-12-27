@@ -13,6 +13,10 @@ const editor = document.getElementById("rules");
 const panel = document.getElementById("rule-panel");
 const label = document.getElementById("rules-label");
 const hint = document.getElementById("rule-hint");
+const reset = document.getElementById("reset");
+const resetMenu = document.getElementById("reset-menu");
+const resetOne = document.getElementById("reset-one");
+const resetAll = document.getElementById("reset-all");
 const enabled = document.getElementById("enabled");
 const filterState = document.getElementById("filter-state");
 const backupFile = document.getElementById("backup-file");
@@ -76,6 +80,12 @@ function renderEditorCopy() {
   editor.placeholder = list.example;
   editor.dir = active === "accounts" || active === "videos" ? "ltr" : "auto";
   hint.textContent = list.hint;
+  resetOne.textContent = copy.resetOne.replace("{list}", list.label);
+}
+
+function renderReset() {
+  resetOne.disabled = !drafts[active];
+  reset.disabled = shield.lists.every(key => !drafts[key]);
 }
 
 function renderFilterState() {
@@ -106,6 +116,7 @@ function showTab(key) {
     if (selected) panel.setAttribute("aria-labelledby", tab.id);
   }
   editor.value = drafts[key];
+  renderReset();
   renderEditorCopy();
   renderNotice();
 }
@@ -168,7 +179,24 @@ languageSelect.addEventListener("change", () => {
 
 editor.addEventListener("input", () => {
   drafts[active] = editor.value;
+  renderReset();
   announce("unsaved");
+});
+
+resetOne.addEventListener("click", () => {
+  resetMenu.hidePopover();
+  editor.focus();
+  editor.select();
+  // Unlike setting value, this keeps Ctrl+Z working and fires the input event above.
+  document.execCommand("delete");
+});
+
+resetAll.addEventListener("click", () => {
+  resetMenu.hidePopover();
+  drafts = Object.fromEntries(shield.lists.map(key => [key, ""]));
+  showTab(active);
+  editor.focus();
+  announce("clearedAll");
 });
 
 enabled.addEventListener("input", () => {
@@ -231,7 +259,7 @@ document.getElementById("export").addEventListener("click", () => {
     const url = URL.createObjectURL(blob);
     const download = document.createElement("a");
     download.href = url;
-    download.download = "tiktok-filter-rules.json";
+    download.download = "postshield-tiktok-rules.json";
     download.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     announce("exported", "success");
